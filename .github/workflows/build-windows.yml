@@ -1,0 +1,41 @@
+name: Instalador da Gaveteira para Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/gaveteira-windows]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm.cmd ci
+
+      - name: Gerar instalador
+        shell: pwsh
+        run: |
+          # O Vite usa GITHUB_ACTIONS para definir o caminho do GitHub Pages.
+          Remove-Item Env:GITHUB_ACTIONS -ErrorAction SilentlyContinue
+          npx.cmd tauri build
+
+      - name: Disponibilizar instalador
+        uses: actions/upload-artifact@v7
+        with:
+          name: Gaveteira-Windows
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
